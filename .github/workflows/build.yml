@@ -1,0 +1,136 @@
+name: Build Switch 5G
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      make_release:
+        description: "Build a release APK and publish it as a GitHub Release"
+        type: boolean
+        default: false
+      clear_runs:
+        description: "Delete old workflow runs before building"
+        type: boolean
+        default: false
+      clear_releases:
+        description: "Delete all existing releases and tags before building"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # create/delete releases and tags
+  actions: write    # delete workflow runs
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      # ---------- Cleanup (manual runs only) ----------
+      - name: Delete old workflow runs
+        if: github.event_name == 'workflow_dispatch' && inputs.clear_runs
+        run: |
+          ids=$(gh api --paginate "repos/$REPO/actions/runs?per_page=100" \
+                -q '.workflow_runs[] | select(.id != ${{ github.run_id }}) | .id')
+          for id in $ids; do
+            echo "Deleting run $id"
+            gh api -X DELETE "repos/$REPO/actions/runs/$id" || true
+          done
+
+      - name: Delete all releases and tags
+        if: github.event_name == 'workflow_dispatch' && inputs.clear_releases
+        run: |
+          for tag in $(gh release list --repo "$REPO" --limit 1000 --json tagName -q '.[].tagName'); do
+            echo "Deleting release $tag"
+            gh release delete "$tag" --repo "$REPO" --yes --cleanup-tag || true
+          done
+          # Remove any tags left without a release
+          for tag in $(gh api --paginate "repos/$REPO/tags?per_page=100" -q '.[].name'); do
+            echo "Deleting tag $tag"
+            gh api -X DELETE "repos/$REPO/git/refs/tags/$tag" || true
+          done
+
+      # ---------- Build ----------
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        if: "!(github.event_name == 'workflow_dispatch' && inputs.make_release)"
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build release APK (unsigned)
+        if: github.event_name == 'workflow_dispatch' && inputs.make_release
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Sign release APK
+        if: github.event_name == 'workflow_dispatch' && inputs.make_release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Using your release keystore."
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+            : "${KEY_PASSWORD:=$KEYSTORE_PASSWORD}"
+          else
+            echo "::warning::No KEYSTORE_BASE64 secret. Signing with a temporary key (uninstall before installing the next release)."
+            KEYSTORE_PASSWORD=temppass; KEY_PASSWORD=temppass; KEY_ALIAS=temp
+            keytool -genkeypair -keystore "$KS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+              -dname "CN=Switch 5G"
+          fi
+          export KEYSTORE_PASSWORD KEY_PASSWORD
+
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "Using build-tools at $BT"
+          IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          mkdir -p dist
+          OUT="dist/Switch-5G-${{ github.run_number }}.apk"
+
+          "$BT/zipalign" -f -p 4 "$IN" aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$OUT" aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs "$OUT"
+
+      - name: Upload debug APK
+        if: "!(github.event_name == 'workflow_dispatch' && inputs.make_release)"
+        uses: actions/upload-artifact@v4
+        with:
+          name: Switch-5G-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload release APK
+        if: github.event_name == 'workflow_dispatch' && inputs.make_release
+        uses: actions/upload-artifact@v4
+        with:
+          name: Switch-5G-release-apk
+          path: dist/*.apk
+
+      # ---------- Publish ----------
+      - name: Create GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.make_release
+        run: |
+          tag="v1.0.${{ github.run_number }}"
+          gh release create "$tag" dist/*.apk \
+            --repo "$REPO" \
+            --target "${{ github.sha }}" \
+            --title "Switch 5G $tag" \
+            --notes "Built from ${{ github.sha }}"
