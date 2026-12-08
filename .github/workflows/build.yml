@@ -115,5 +115,5 @@ jobs:
           gh release create "$tag" dist/*.apk \
             --repo "$REPO" \
             --target "${{ github.sha }}" \
-            --title "Network Mode Tile $tag" \
+            --title "5G Switch $tag" \
             --notes "Built from ${{ github.sha }}"
