@@ -1,8 +1,8 @@
 # Switch 5G
 
-A Quick Settings tile that opens Android's hidden **Phone info** screen
-(`*#*#4636#*#*`), where you can switch the preferred network type between
-**NR only** and **NR/LTE**.
+Tap the app icon and it opens Android's hidden **Phone info** screen
+(`*#*#4636#*#*`) directly, where you can switch the preferred network type
+between **NR only** and **NR/LTE**.
 
 No root or special permissions needed.
 
@@ -41,12 +41,10 @@ Output: `app/build/outputs/apk/debug/app-debug.apk`
 
 ## Use
 1. Install the APK (allow installing from unknown sources).
-2. Open the app and tap **Add tile to Quick Settings** (Android 13+), or add it manually:
-   pull down Quick Settings → pencil icon → drag **Switch 5G** into the panel.
-3. Tap the tile → choose the mode under *Set preferred network type*.
+2. Tap **Switch 5G** → choose the mode under *Set preferred network type*.
 
 ## Notes
-- If your ROM blocks other apps from opening Phone info, the tile opens the dialer
+- If your ROM blocks other apps from opening Phone info, the app opens the dialer
   with the code prefilled. If nothing happens, delete the last `*` and retype it.
 - Some ROMs reset this setting after a reboot or airplane mode.
 - NR only means no signal where standalone 5G isn't available.

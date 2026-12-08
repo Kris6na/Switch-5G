@@ -1,7 +1,3 @@
 <resources>
     <string name="app_name">Switch 5G</string>
-    <string name="tile_label">Switch 5G</string>
-    <string name="add_tile">Add tile to Quick Settings</string>
-    <string name="open_now">Open Phone info now</string>
-    <string name="instructions">Add the \"Switch 5G\" tile to Quick Settings (pencil icon → drag the tile in). Tapping it opens Phone info, where you choose NR only or NR/LTE under \"Set preferred network type\".\n\nIf Phone info can\'t be opened on your phone, the dialer opens with *#*#4636#*#* filled in. If nothing happens, delete the last * and type it again.</string>
 </resources>

@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Signal bars, kept inside the adaptive-icon safe zone -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36,66h6v6h-6z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M46,58h6v14h-6z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M56,48h6v24h-6z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M66,36h6v36h-6z" />
+</vector>

@@ -1,0 +1,13 @@
+<!-- Fallback icon for Android 7 (API 24-25) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#1565C0"
+        android:pathData="M24,6h60a18,18 0,0 1,18 18v60a18,18 0,0 1,-18 18h-60a18,18 0,0 1,-18 -18v-60a18,18 0,0 1,18 -18z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,72h9v9h-9z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M45,60h9v21h-9z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M60,45h9v36h-9z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M75,27h9v54h-9z" />
+</vector>
